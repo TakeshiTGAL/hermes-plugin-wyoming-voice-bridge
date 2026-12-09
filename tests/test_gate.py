@@ -69,12 +69,27 @@ def hermes(tmp_path, monkeypatch):
     clear_session(get_current_session_key())
 
 
+def _patch_execute_tool(monkeypatch, fake):
+    try:
+        from tools import calls as tool_calls
+
+        monkeypatch.setattr(tool_calls, "_execute_tool", fake)
+        return
+    except ImportError:
+        pass
+    import model_tools
+
+    monkeypatch.setattr(model_tools, "_execute_tool", fake)
+
+
 def _assert_blocked_skips_handler(monkeypatch, tool_name, args):
     import agent.tool_executor as executor
     import model_tools
 
     called = []
-    monkeypatch.setattr(model_tools, "_execute_tool", lambda *_a, **_k: called.append("handler") or "{}")
+    _patch_execute_tool(
+        monkeypatch, lambda *_a, **_k: called.append("handler") or "{}",
+    )
     blocked = model_tools.handle_function_call(tool_name, args, session_id="s1", task_id="t1")
     assert called == []
     assert "BLOCKED" in str(blocked)

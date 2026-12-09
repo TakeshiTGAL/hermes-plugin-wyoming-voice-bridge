@@ -219,7 +219,10 @@ def _driver() -> None:
     result["status_describes"] = seen.count("describe") - before
     result["asked"] = asked
 
-    from tools.transcription_tools import transcribe_audio
+    try:
+        from speech.transcription.transcriber import transcribe_audio
+    except ImportError:
+        from tools.transcription_tools import transcribe_audio
     from tools.tts_tool import text_to_speech_tool
 
     from agent.transcription_registry import get_provider
